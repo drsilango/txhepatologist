@@ -55,6 +55,10 @@ def render(p):
     ld=[]
     if path in("/","/about/","/contact/"): ld+=DOC
     if path.startswith("/conditions/") and path!="/conditions/": ld.append({"@context":"https://schema.org","@type":"MedicalWebPage","name":p["title"],"url":url,"about":{"@type":"MedicalCondition","name":p["h1"]},"audience":{"@type":"Patient"}})
+    if path=="/": ld.append({"@context":"https://schema.org","@type":"WebSite","name":NAME,"alternateName":"txhepatologist.co.in","url":SITE+"/"})
+    if path not in ("/","/404"):
+        trail=[("Home","/")]+([("Conditions","/conditions/")] if path.startswith("/conditions/") and path!="/conditions/" else [])+[(p["h1"] or "Contact",path)]
+        ld.append({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":SITE+h} for i,(n,h) in enumerate(trail)]})
     lds="".join(f'<script type="application/ld+json">{json.dumps(x)}</script>\n' for x in ld)
     robots='<meta name="robots" content="noindex">' if path=="/404" else f'<link rel="canonical" href="{url}">'
     glinks="".join(f'<li><a href="{h}">{n}</a></li>' for n,h in GUIDES)
@@ -71,6 +75,11 @@ def render(p):
 <meta property="og:type" content="website">
 <meta property="og:url" content="{url}">
 <meta property="og:locale" content="en_IN">
+<meta property="og:site_name" content="{NAME}">
+<meta property="og:image" content="{SITE}/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14493e">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -97,6 +106,6 @@ for p in PAGES:
 open(OUT+"/site.css","w").write(open(HERE+"/site.css").read())
 open(OUT+"/favicon.svg","w").write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 1l13 7.5v15L16 31 3 23.500v-15z" fill="#14493e"/><circle cx="16" cy="16" r="5.500" fill="#e2a722"/></svg>')
 open(OUT+"/robots.txt","w").write(f"User-agent: *\nAllow: /\nDisallow: /_build/\nDisallow: /content/\nSitemap: {SITE}/sitemap.xml\n")
-open(OUT+"/sitemap.xml","w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f'<url><loc>{SITE}{p["path"]}</loc><lastmod>{datetime.date.today()}</lastmod></url>\n' for p in PAGES if p["path"]!="/404")+"</urlset>\n")
+open(OUT+"/sitemap.xml","w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f'<url><loc>{SITE}{p["path"]}</loc></url>\n' for p in PAGES if p["path"]!="/404")+"</urlset>\n")
 open(OUT+"/.nojekyll","w").close(); open(OUT+"/CNAME","w").write("txhepatologist.co.in\n")
 print(len(PAGES),"pages")
