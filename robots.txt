@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /_build/
+Disallow: /content/
 Sitemap: https://txhepatologist.co.in/sitemap.xml

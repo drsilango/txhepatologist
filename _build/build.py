@@ -1,10 +1,22 @@
 #!/usr/bin/env python3
-"""Builds txhepatologist.co.in. Edit pages.py, then run: python3 _build/build.py"""
-import os,re,json,html,math,random,datetime,urllib.parse
-from pages import PAGES
+"""Builds txhepatologist.co.in. Edit the files in content/. GitHub rebuilds the site by itself; to build by hand run: python3 _build/build.py"""
+import os,re,sys,json,html,math,random,datetime,urllib.parse
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.dirname(HERE)
 SITE="https://txhepatologist.co.in"; NAME="Dr. Hemamala Ilango"
 WA="https://wa.me/917358528461?text="+urllib.parse.quote("Hello, I would like an appointment with Dr. Hemamala Ilango.\nPatient name:\nAge:\nPlace:\nMain problem:")
+def load():
+    pages=[]
+    for f in sorted(os.listdir(OUT+"/content")):
+        if not f.endswith(".html"): continue
+        raw=open(OUT+"/content/"+f,encoding="utf-8").read().replace("\r\n","\n")
+        m=re.match(r"---\n(.*?)\n---\n(.*)",raw,re.S)
+        if not m: sys.exit(f"content/{f}: the block between the two --- lines at the top is missing or damaged")
+        d=dict((k.strip(),v.strip()) for k,_,v in (l.partition(":") for l in m[1].splitlines() if l.strip()))
+        for k in ("path","title","description"):
+            if not d.get(k): sys.exit(f"content/{f}: the '{k}:' line is missing")
+        pages.append(dict(path=d["path"],title=d["title"],desc=d["description"],h1=d.get("heading",""),lede=d.get("intro",""),article="heading" in d,body=m[2].strip()))
+    return sorted(pages,key=lambda p:p["path"])
+PAGES=load()
 NAV=[("About","/about/"),("Conditions","/conditions/"),("Tests","/tests/"),("Liver transplant","/liver-transplant/"),("Contact","/contact/")]
 GUIDES=[("Fatty liver","/conditions/fatty-liver/"),("Cirrhosis","/conditions/cirrhosis/"),("Hepatitis B and C","/conditions/hepatitis-b-c/"),("Alcohol and the liver","/conditions/alcohol/"),("Jaundice and acute liver failure","/conditions/jaundice/"),("Liver cancer","/conditions/liver-cancer/")]
 CLINIC={"@type":"MedicalClinic","name":"The Liver World","url":"https://theliverworld.com/","telephone":"+91-80561-63851","openingHours":"Mo-Sa 17:00-20:00","address":{"@type":"PostalAddress","streetAddress":"Nalavind Medical Centre, 62 E, F, Lalitha Towers, Avinashi Road, Hope College","addressLocality":"Coimbatore","addressRegion":"Tamil Nadu","postalCode":"641004","addressCountry":"IN"}}
@@ -84,7 +96,7 @@ for p in PAGES:
     os.makedirs(os.path.dirname(f),exist_ok=True); open(f,"w",encoding="utf-8").write(render(p))
 open(OUT+"/site.css","w").write(open(HERE+"/site.css").read())
 open(OUT+"/favicon.svg","w").write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 1l13 7.5v15L16 31 3 23.500v-15z" fill="#14493e"/><circle cx="16" cy="16" r="5.500" fill="#e2a722"/></svg>')
-open(OUT+"/robots.txt","w").write(f"User-agent: *\nAllow: /\nDisallow: /_build/\nSitemap: {SITE}/sitemap.xml\n")
+open(OUT+"/robots.txt","w").write(f"User-agent: *\nAllow: /\nDisallow: /_build/\nDisallow: /content/\nSitemap: {SITE}/sitemap.xml\n")
 open(OUT+"/sitemap.xml","w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f'<url><loc>{SITE}{p["path"]}</loc><lastmod>{datetime.date.today()}</lastmod></url>\n' for p in PAGES if p["path"]!="/404")+"</urlset>\n")
 open(OUT+"/.nojekyll","w").close(); open(OUT+"/CNAME","w").write("txhepatologist.co.in\n")
 print(len(PAGES),"pages")
